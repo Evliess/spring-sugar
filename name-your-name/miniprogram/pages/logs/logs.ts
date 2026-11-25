@@ -22,12 +22,9 @@ Page({
     }
   },
   onNameChange(e: any) {
-    const name = e.detail.value;
-    if (name !== null && name.length > 0) {
-      this.setData({
-        "userInput.name": name,
-      })
-    }
+    this.setData({
+      "userInput.name": e.detail.value,
+    })
   },
   onSexChange(e: any) {
     const sex = e.detail.value;
@@ -64,6 +61,12 @@ Page({
 
   async toCustomName(){
     const app = getApp();
+    const name = (this.data.userInput.name || '').trim();
+    if (name === '') {
+      wx.showToast({ title: '名字不能为空', icon: 'none', duration: 2000 });
+      return;
+    }
+    this.setData({ "userInput.name": name });
     app.globalData.userInput = this.data.userInput;
     let validToken = false;
     let token = "";
@@ -74,9 +77,11 @@ Page({
         token = resp.token;
       } else {
         validToken = false;
+        wx.showToast({ title: '获取OpenId异常', icon: 'none', duration: 2000 });
       }
     } catch(error) {
       validToken = false;
+      wx.showToast({ title: '网络连接异常', icon: 'none', duration: 2000 });
     }
     if (!validToken) {
       wx.navigateTo({url: '../custom-name/custom-name'})
