@@ -53,14 +53,21 @@ public class TokenUtils {
     }
 
     public static boolean isValidToken(String token) {
-        String[] parts = token.split("--");
-        if (parts.length != 2) {
+        if (token == null || token.isEmpty()) {
             return false;
         }
-        String encodedTime = parts[1];
-        String decodedTime = decode(encodedTime);
-        long time = Long.parseLong(decodedTime);
-        return Instant.ofEpochMilli(time).isAfter(Instant.now());
+        try {
+            String[] parts = token.split("--");
+            if (parts.length != 2) {
+                return false;
+            }
+            String encodedTime = parts[1];
+            String decodedTime = decode(encodedTime);
+            long time = Long.parseLong(decodedTime);
+            return Instant.ofEpochMilli(time).isAfter(Instant.now());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     public static boolean isValidOpenid(String openid) {

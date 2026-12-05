@@ -62,6 +62,11 @@ public class RestUtils {
                 .setReadTimeout(Duration.ofMinutes(2L)).build();
     }
 
+    private static RestTemplate buildWeChatRestTemplate() {
+        return new RestTemplateBuilder().setConnectTimeout(Duration.ofSeconds(5L))
+                .setReadTimeout(Duration.ofSeconds(5L)).build();
+    }
+
     private static String replaceUserMessage(String body, String historyMsg) throws JsonProcessingException {
         ObjectMapper objectMapper = new ObjectMapper();
         JsonNode jsonNode = objectMapper.readTree(body);
@@ -191,6 +196,9 @@ public class RestUtils {
     }
 
     public static String getUid(String code, String type) {
+        if (code == null || code.isEmpty()) {
+            return null;
+        }
         String appId = "", appSecret = "";
         if (null == type || Constants.APP_TYPE_SUGAR.equals(type)) {
             appId = System.getenv(Constants.APP_ID);
@@ -199,16 +207,30 @@ public class RestUtils {
             appId = System.getenv(Constants.APP_ID_SWEET);
             appSecret = System.getenv(Constants.APP_SECRET_SWEET);
         }
-        String url = Constants.UID_ENDPOINT.replace("${appid}", appId)
-                .replace("${secret}", appSecret).replace("${code}", code);
-        RestTemplate restTemplate = buildRestTemplate();
+        if (appId == null || appId.isEmpty() || appSecret == null || appSecret.isEmpty()) {
+            log.error("WeChat appId/appSecret not configured for type: {}", type);
+            return null;
+        }
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            String url = Constants.UID_ENDPOINT.replace("${appid}", appId)
+                    .replace("${secret}", appSecret).replace("${code}", code);
+            ResponseEntity<String> response = buildWeChatRestTemplate().getForEntity(url, String.class);
             JSONObject body = JSON.parseObject(response.getBody());
-            assert body != null;
-            return body.getString("openid");
+            if (body == null) {
+                return null;
+            }
+            String errcode = body.getString("errcode");
+            if (errcode != null && !"0".equals(errcode)) {
+                log.error("jscode2session failed, errcode: {}, errmsg: {}, type: {}",
+                        errcode, body.getString("errmsg"), type);
+                return null;
+            }
+            String openId = body.getString("openid");
+            return (openId == null || openId.isEmpty()) ? null : openId;
         } catch (Exception e) {
-            return "";
+            // 不要记录 url，其中包含 appSecret
+            log.error("jscode2session request failed: {}", e.getMessage());
+            return null;
         }
     }
 

@@ -21,7 +21,11 @@ public class SugarTokenService {
     }
 
     public boolean isTokenValid(String token) {
-        SugarToken inactiveToken = sugarTokenRepository.findByToken(token + "inactive");
-        return TokenUtils.isValidToken(token) && null == inactiveToken;
+        if (token == null || token.isEmpty()) {
+            return false;
+        }
+        // 必须真实存在于 S_TOKEN；deactive 会把 token 改名成 token+"inactive"，
+        // 所以已停用的码在这里查不到，自然失效
+        return TokenUtils.isValidToken(token) && sugarTokenRepository.findByToken(token) != null;
     }
 }
