@@ -1,4 +1,4 @@
-import { fetchSugar, fetchValidToken } from '../../utils/util'
+import { fetchSugar, fetchValidToken, hasUsableToken } from '../../utils/util'
 
 Page({
   data: {
@@ -68,39 +68,48 @@ Page({
     }
     this.setData({ "userInput.name": name });
     app.globalData.userInput = this.data.userInput;
-    let validToken = false;
+
+    let openId = "";
+    try {
+      openId = await app.getOpenId();
+    } catch(e) {
+      wx.showToast({ title: '获取openid失败，请重试', icon: 'none', duration: 2500 });
+      return;
+    }
+
     let token = "";
     try {
-      const resp = await fetchValidToken("/public/audit/user-token", app.globalData.openId);
-      if (resp.token != "token") {
-        validToken = true;
-        token = resp.token;
-      } else {
-        validToken = false;
-        wx.showToast({ title: '获取OpenId异常', icon: 'none', duration: 2000 });
-      }
-    } catch(error) {
-      validToken = false;
-      wx.showToast({ title: '网络连接异常', icon: 'none', duration: 2000 });
-    }
-    if (!validToken) {
-      wx.navigateTo({url: '../custom-name/custom-name'})
-    } else {
-      this.setData({"showIndictor": true});
-      const loadingIcon = this.selectComponent("#loadingIcon");
-      loadingIcon.startLoading();
-      const openId = app.globalData.openId;
-      try {
-        const resp = await fetchSugar("/private/sugar", openId, token, app.globalData.userInput);
-        app.globalData.answer = resp;
-        this.setData({"showIndictor": false});
-        loadingIcon.stopLoading();
-        wx.navigateTo({url: '/pages/g-result/g-result',});
-      } catch(e) {
-        this.setData({"showIndictor": false});
-        loadingIcon.stopLoading();
+      const resp = await fetchValidToken("/public/audit/user-token", openId);
+      if (!hasUsableToken(resp)) {
+        wx.showToast({ title: '激活码无效或已过期，请重新激活', icon: 'none', duration: 2500 });
+        wx.redirectTo({url: '/pages/home/home'});
         return;
       }
-    }      
+      token = resp.token;
+    } catch(error) {
+      wx.showToast({ title: '网络异常，请稍后重试', icon: 'none', duration: 2500 });
+      return;
+    }
+
+    this.setData({"showIndictor": true});
+    const loadingIcon = this.selectComponent("#loadingIcon");
+    loadingIcon.startLoading();
+    try {
+      const resp = await fetchSugar("/private/sugar", openId, token, app.globalData.userInput);
+      app.globalData.answer = resp;
+      this.setData({"showIndictor": false});
+      loadingIcon.stopLoading();
+      wx.navigateTo({url: '/pages/g-result/g-result',});
+    } catch(e: any) {
+      this.setData({"showIndictor": false});
+      loadingIcon.stopLoading();
+      if (e && e.statusCode === 401) {
+        wx.showToast({ title: '激活码无效或已过期，请重新激活', icon: 'none', duration: 2500 });
+        wx.redirectTo({url: '/pages/home/home'});
+      } else {
+        wx.showToast({ title: '网络异常，请稍后重试', icon: 'none', duration: 2500 });
+      }
+      return;
+    }
   },
 })

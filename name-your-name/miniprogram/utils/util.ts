@@ -1,10 +1,11 @@
 interface RequestOptions {
   url: string,
-  method: string,
+  method: 'OPTIONS' | 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'TRACE' | 'CONNECT',
   data?: any,
-  header?: any
+  header?: any,
+  timeout?: number
 }
-
+export const BASE_URL = "";
 export const request = <T = any>(options: RequestOptions) : Promise<T> => {
   return new Promise((resolve, reject)=> {
     wx.request({
@@ -12,7 +13,7 @@ export const request = <T = any>(options: RequestOptions) : Promise<T> => {
       method: options.method,
       data: options.data || {},
       header: options.header || {},
-      timeout: 120000,
+      timeout: options.timeout || 120000,
       success: (res) => {
         if(res.statusCode == 200) {
           resolve(res.data as T);
@@ -31,6 +32,11 @@ export const fetchSugar = (url: string, openId: string, token: string, data: any
                             header: {'content-type': 'application/json', 'X-token': token, 'X-openId': openId}});
 export const fetchHistory = (url: string, openId: string, token: string, data: any)=> request<any>({url: url, method: 'POST', data: data, 
 header: {'content-type': 'application/json', 'X-token': token, 'X-openId': openId}});
-export const fetchOpenid = (url: string, code: string) => request<any>({url: url, method: 'POST', data: {"code": code}});
+export const fetchOpenid = (url: string, code: string, type: string = "sugar") => request<{openId: string}>({url: url, method: 'POST', data: {"code": code, "type": type}, timeout: 10000});
+export const hasUsableToken = (resp: any): resp is {token: string} =>
+  !!resp && typeof resp === "object" &&
+  typeof resp.token === "string" &&
+  resp.token.length > 0 &&
+  resp.token !== "token";
 export const checkToken = (url: string, openId: string, token: string) => request<any>({url: url, method: 'POST',
                             header: {'content-type': 'application/json', 'X-token': token, 'X-openId': openId}});
