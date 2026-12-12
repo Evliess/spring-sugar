@@ -36,7 +36,7 @@ Page({
     } catch(e) {
       this.setData({ "showIndictor": false });
       loadingIcon.stopLoading();
-      wx.showToast({ title: '获取openid失败，请重试', icon: 'none', duration: 2500 });
+      wx.showToast({ title: '获取openid失败，重开小程序试试', icon: 'none', duration: 2500 });
       return;
     }
     let token = "";
@@ -81,7 +81,7 @@ Page({
     try {
       openId = await app.getOpenId();
     } catch(e) {
-      wx.showToast({ title: '获取openid失败，请重试', icon: 'none', duration: 2500 });
+      wx.showToast({ title: '获取openid失败，重开小程序试试', icon: 'none', duration: 2500 });
       return;
     }
     let token = "";
