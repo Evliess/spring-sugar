@@ -9,6 +9,7 @@ import evliess.io.config.Constants;
 import evliess.io.entity.AuditToken;
 import evliess.io.jpa.SugarUserHistoryRepository;
 import evliess.io.service.AuditTokenService;
+import evliess.io.utils.TokenUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,17 +77,21 @@ public class AuditTokenController {
     }
 
     @PostMapping("/public/audit/user-token")
-    public ResponseEntity<String> findLatestValidToken(@RequestBody String body) {
-        JSONObject jsonNode = JSON.parseObject(body);
-        String openid = jsonNode.getString("openId");
-        log.info("Try to get latest valid token with openId: {}", openid);
-        AuditToken auditToken = this.auditTokenService.findLatestValidTokenCached(openid);
+    public ResponseEntity<String> findLatestValidToken(@RequestBody(required = false) String body) {
         JSONObject jsonObject = new JSONObject();
-        if (auditToken == null) {
-            jsonObject.put("token", "token");
-            return ResponseEntity.ok(jsonObject.toString());
+        jsonObject.put("token", "token");
+        try {
+            String openid = body == null ? null : JSON.parseObject(body).getString("openId");
+            log.info("Try to get latest valid token with openId: {}", openid);
+            if (TokenUtils.isValidOpenid(openid)) {
+                AuditToken auditToken = this.auditTokenService.findLatestValidToken(openid);
+                if (auditToken != null) {
+                    jsonObject.put("token", auditToken.getToken());
+                }
+            }
+        } catch (Exception e) {
+            log.error("find latest valid token failed: {}", e.getMessage(), e);
         }
-        jsonObject.put("token", auditToken.getToken());
         return ResponseEntity.ok(jsonObject.toString());
     }
 

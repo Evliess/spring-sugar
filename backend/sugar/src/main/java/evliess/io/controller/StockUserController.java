@@ -9,6 +9,7 @@ import evliess.io.utils.TokenUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -92,6 +93,12 @@ public class StockUserController {
         log.info("req code, type: {},{}", code, type);
         String openId = RestUtils.getUid(code, type);
         JSONObject jsonObject = new JSONObject();
+        if (openId == null || openId.isEmpty()) {
+            jsonObject.put("openId", "");
+            jsonObject.put("error", "get_openid_failed");
+            log.error("get openid failed, type: {}", type);
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(jsonObject.toString());
+        }
         jsonObject.put("openId", openId);
         log.info("req openid of code: {}", openId);
         return ResponseEntity.ok(jsonObject.toString());
