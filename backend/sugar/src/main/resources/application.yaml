@@ -1,4 +1,12 @@
+server:
+  tomcat:
+    max-http-header-size: 2048
+    max-http-post-size: 1048576
+    connection-timeout: 30000
 spring:
+  jackson:
+    databind:
+      max-input-length: 1048576
   lifecycle:
     timeout-per-shutdown-phase: 30s
   datasource:
@@ -8,9 +16,12 @@ spring:
     password: ${DB_ACCESS_KEY}
     hikari:
       connection-timeout: 30000
-      maximum-pool-size: 10
-      minimum-idle: 10
+      maximum-pool-size: 20
+      minimum-idle: 5
       idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -28,3 +39,15 @@ springdoc:
 #    path: /swagger-ui.html
 #    title: AiDi
 #    version: 1.0.0
+
+wxpay:
+  appid: ${APP_ID}  # 小程序AppID
+  mchid: ${MCHID}           # 商户号
+  api-v3-key: ${API_V3_KEY} # APIv3密钥
+  mch-serial-no: ${MCH_SERIAL_NO}  # 商户证书序列号
+  pub-key-id: ${PUB_KEY_ID}
+  notify-url: ${NOTIFY_URL} # 回调地址
+  apiclient_key_path: ${APICLIENT_KEY_PATH}
+  pub_key_path: ${PUB_KEY_PATH}
+  connect-timeout: 5000
+  read-timeout: 10000

@@ -39,7 +39,7 @@ Page({
   async onLoad() {
     
   },
-
+  
   async onReady() {
     app.getOpenId()
       .then((openId: string) => fetchValidToken("/public/audit/user-token", openId))

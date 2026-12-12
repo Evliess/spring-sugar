@@ -3,10 +3,11 @@ package evliess.io.controller;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import evliess.io.config.Constants;
 import evliess.io.entity.AuditToken;
 import evliess.io.jpa.SugarUserHistoryRepository;
-import evliess.io.jpa.UserRespHistoryRepository;
 import evliess.io.service.AuditTokenService;
 import evliess.io.utils.TokenUtils;
 import org.slf4j.Logger;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 public class AuditTokenController {
@@ -25,15 +28,17 @@ public class AuditTokenController {
 
     private final AuditTokenService auditTokenService;
     private final SugarUserHistoryRepository sugarUserHistoryRepository;
-    private final UserRespHistoryRepository userRespHistoryRepository;
+    private final Cache<String, Optional<AuditToken>> tokenCache = Caffeine.newBuilder()
+            .expireAfterWrite(30, TimeUnit.SECONDS)
+            .maximumSize(10_000)
+            .build();
 
     @Autowired
     public AuditTokenController(AuditTokenService auditTokenService,
-                                SugarUserHistoryRepository sugarUserHistoryRepository,
-                                UserRespHistoryRepository userRespHistoryRepository) {
+                                SugarUserHistoryRepository sugarUserHistoryRepository
+                                ) {
         this.auditTokenService = auditTokenService;
         this.sugarUserHistoryRepository = sugarUserHistoryRepository;
-        this.userRespHistoryRepository = userRespHistoryRepository;
     }
 
     @GetMapping("/public/audit/users")
