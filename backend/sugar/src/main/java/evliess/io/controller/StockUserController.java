@@ -100,7 +100,7 @@ public class StockUserController {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(jsonObject.toString());
         }
         jsonObject.put("openId", openId);
-        log.info("req openid of code: {}", openId);
+        log.info("req openid by code, openId: {}, {}", code, openId);
         return ResponseEntity.ok(jsonObject.toString());
     }
 
