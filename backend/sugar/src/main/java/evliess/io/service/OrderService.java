@@ -4,6 +4,7 @@ import com.wechat.pay.java.service.payments.jsapi.model.PrepayWithRequestPayment
 import evliess.io.config.Constants;
 import evliess.io.entity.AuditToken;
 import evliess.io.entity.OrderStatus;
+import evliess.io.entity.SugarToken;
 import evliess.io.entity.WOrder;
 import evliess.io.jpa.AuditTokenRepository;
 import evliess.io.jpa.OrderRepository;
@@ -30,14 +31,16 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final AuditTokenRepository auditTokenRepository;
     private final SugarUserRepository sugarUserRepository;
+    private final SugarTokenService sugarTokenService;
 
     @Autowired
-    public OrderService(SugarUserRepository sugarUserRepository, AuditTokenRepository auditTokenRepository, OrderRepository orderRepository, WepayService wepayService, @Qualifier("paymentAsyncExecutor") ThreadPoolTaskExecutor paymentExecutor) {
+    public OrderService(SugarUserRepository sugarUserRepository, AuditTokenRepository auditTokenRepository, OrderRepository orderRepository, WepayService wepayService, SugarTokenService sugarTokenService, @Qualifier("paymentAsyncExecutor") ThreadPoolTaskExecutor paymentExecutor) {
         this.wepayService = wepayService;
         this.paymentExecutor = paymentExecutor;
         this.orderRepository = orderRepository;
         this.auditTokenRepository = auditTokenRepository;
         this.sugarUserRepository = sugarUserRepository;
+        this.sugarTokenService = sugarTokenService;
     }
 
     /**
@@ -107,6 +110,8 @@ public class OrderService {
                         .getAccessKey());
         AuditToken auditToken = new AuditToken(order.getOpenId(), credentials, Constants.TYPE_LLM);
         this.auditTokenRepository.save(auditToken);
+        // 与激活码一致，同步写入 S_TOKEN，保证 isTokenValid 能校验到支付发放的口令
+        this.sugarTokenService.save(new SugarToken(credentials, ""));
 
     }
 

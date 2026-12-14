@@ -22,6 +22,9 @@ public interface AuditTokenRepository extends JpaRepository<AuditToken, Long> {
     @Query("SELECT a FROM AuditToken a WHERE a.user = ?1 and a.type='llm' order by a.consumedAt desc limit 1")
     AuditToken findLatestTokenByUser(String user);
 
+    @Query("SELECT COUNT(a) FROM AuditToken a WHERE a.token = ?1")
+    long countByToken(String token);
+
     @Modifying
     @Query("DELETE FROM AuditToken a WHERE a.consumedAt < ?1")
     @Transactional
